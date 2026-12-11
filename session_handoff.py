@@ -1,4 +1,4 @@
-"""Local fictional-session demo. No dependencies or network access."""
+"""Search fictional sessions locally. Only discover contacts a loopback model server."""
 import argparse
 import json
 from pathlib import Path
@@ -6,6 +6,7 @@ import sqlite3
 import sys
 import re
 from contextlib import closing
+import search_worker
 
 
 def validate(doc):
@@ -42,6 +43,12 @@ def main():
     ingest.add_argument('files', type=Path, nargs='+')
     search = commands.add_parser('search', help='Literal case-insensitive search')
     search.add_argument('query')
+    discover = commands.add_parser('discover', help='Suggest candidates using a fresh tool-free local chat')
+    discover.add_argument('query', help='What earlier work are you looking for?')
+    discover.add_argument('--model', required=True, help='Already installed local Ollama model (no cloud tags)')
+    discover.add_argument('--port', type=int, default=11434, help='Trusted Ollama port on 127.0.0.1 only')
+    packet = commands.add_parser('packet', help='Return cited evidence from explicitly selected IDs; no model')
+    packet.add_argument('session_ids', nargs='+')
     handoff = commands.add_parser('handoff', help='Write a handoff for exactly one session')
     handoff.add_argument('session_id')
     handoff.add_argument('--output', type=Path, default=Path('HANDOFF.md'))
@@ -52,6 +59,12 @@ def main():
         args.store.parent.mkdir(parents=True, exist_ok=True)
         with closing(sqlite3.connect(args.store)) as db, db:
             db.execute('CREATE TABLE IF NOT EXISTS sessions (id TEXT PRIMARY KEY, document TEXT NOT NULL)')
+            if args.command == 'discover':
+                print(json.dumps(search_worker.discover(db, args.query, args.model, args.port)))
+                return 0
+            if args.command == 'packet':
+                print(json.dumps(search_worker.packet(db, args.session_ids)))
+                return 0
             if args.command == 'search':
                 matches = []
                 for (raw,) in db.execute('SELECT document FROM sessions ORDER BY id'):

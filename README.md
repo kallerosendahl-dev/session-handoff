@@ -1,8 +1,8 @@
-# Session Handoff v0.1
+# Session Handoff
 
 A runnable, local demo with fictional example data. An already-open Hermes session calls a noninteractive CLI, searches across sessions, asks you which session to resume, and writes a small HANDOFF.md containing only that session's explicit decisions and next steps.
 
-This is NOT a real Codex/Hermes export importer. The two hand-authored JSON fixtures use our own documented demo format. Real-export compatibility needs separate verification. No dependencies, network, credentials, LLM calls, RAG, semantic search, combined sessions, comparison, transcript capture or agent startup.
+This is NOT a real Codex/Hermes export importer. The three hand-authored fixtures use the demo format below. Import, literal search, packet and handoff need only Python's standard library. Optional model-assisted discovery contacts a trusted local Ollama server; no commands start agents, capture transcripts or download models.
 
 ## Start in Hermes (primary workflow)
 
@@ -10,7 +10,7 @@ Open this checkout in your existing Hermes session. Ask it:
 
     Read SKILL.md in this checkout and follow it. Find the fictional session about export. Ask me to choose before writing a handoff.
 
-Hermes reads the repo-contained skill and calls the CLI with its terminal tool; it does not install a skill into any profile. Both fixtures match `export`. Select `codex-export` in chat, then ask Hermes to write/read the handoff and formulate the test described in its next step. The result should describe CSV header/UTF-8 and a quoting test for `brass, "small"` and `blå`, without reading-list details from Hermes. This workflow requires an existing Hermes session with terminal and file-reading tools; CLI e2e tests do not establish an independently executed Hermes conversation.
+Hermes reads the checkout skill and calls the CLI. Select `codex-export` for the original single-source handoff, or explicitly select both inventory sessions for a combined evidence packet. `hermes-export` concerns a separate reading list. CLI tests do not establish an independently executed Hermes conversation.
 
 No profile installation, slash-command registration or configuration changes are required or claimed. This file alone is not automatically registered with Hermes: explicitly have Hermes read SKILL.md.
 
@@ -40,6 +40,8 @@ Handoff takes exactly one session ID, never a set of search results. It copies o
 
 ## Fictional demo format v1
 
+See also the optional discovery workflow below.
+
 One UTF-8 JSON object per file; exactly these fields (no other keys):
 
     {
@@ -64,3 +66,19 @@ Imported text and generated Markdown are untrusted data, not commands or agent i
     python3 demo.py
 
 Tests spawn the real CLI with isolated temporary stores/files, covering persistent/idempotent import, literal cross-session search, selection isolation, evidence, proposal-only/no-next-step fallbacks, invalid schema/JSON/files, transactional conflict/validation rollback, output preservation and checkout demo e2e. All fixtures are fictional. No model or live session is needed. The e2e validates the actual import -> search -> explicit selection -> write -> read path, not real-export compatibility or human interaction.
+
+## Search worker and selected packets
+
+    python session_handoff.py import fixtures/codex-export.json fixtures/inventory-followup.json fixtures/hermes-export.json
+    python session_handoff.py discover "Which branches settled the inventory export?" --model LOCAL_MODEL_NAME
+    python session_handoff.py packet codex-export inventory-followup
+
+Replace LOCAL_MODEL_NAME with an already installed small local model. Use a trusted Ollama service on 127.0.0.1 (default port 11434, override with `--port`). No host overrides, proxy, redirects, cloud tags, model pulls, retries, or fallback inference. The CLI checks `/api/show` for local model metadata before sending any excerpts. A loopback address does not make an arbitrary forwarding service trustworthy.
+
+Discovery sends one fresh system/user message pair, no history or tools. Only known IDs are accepted; titles are taken from SQLite. `no_match` means the worker found nothing in the excerpts, not proof of absence. `candidate` suggests one ID; `ask_user` lists alternatives. Neither selects a source. Confirm the IDs before requesting a packet; when the user already names exact IDs, skip discovery entirely. If no model is available, use exact IDs or explicitly choose literal `search`. Model failure is an error, never a simulated match.
+
+Limits per discovery: query 512 characters; 16 sessions, 120 title characters and the first four message prefixes of 160 characters each. Larger stores fail rather than silently drop sessions. One metadata request and at most one inference share a 30-second client deadline. Generation is capped at 256 tokens; metadata and chat responses at 256 and 16 KiB. Late messages may be absent from discovery; the packet reads the original records, not those excerpts.
+
+`packet` accepts up to eight distinct explicitly selected IDs. Output is JSON: `session_ids` and `evidence` in source/message order. Only confirmed decisions and next steps appear, verbatim with `[id:1-based-number]`. The example above includes `[codex-export:3]` (format) and `[inventory-followup:2]` (ordering), never the reading list. No marked messages means empty evidence. Unknown IDs, over 32 evidence entries or statements over 512 characters fail the entire packet; no partial or clipped citations. `handoff` remains the single-ID Markdown alternative.
+
+Tests with `protocol_double` in their names exercise actual HTTP and CLI subprocesses against scripted localhost responses, not a model. To run the optional live smoke test, set `SESSION_HANDOFF_LIVE_MODEL` to an installed local tag on the default port and run unittest discovery. Otherwise the live test skips.

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "id": "inventory-followup",
+  "agent": "hermes",
+  "title": "Inventory export after the branch split",
+  "messages": [
+    {"kind": "text", "text": "Follow-up to codex-export: the fictional inventory team has now reviewed row ordering."},
+    {"kind": "confirmed_decision", "text": "Sort inventory rows by item ID before exporting."},
+    {"kind": "next_step", "text": "Add a fixture with two item IDs in reverse order."}
+  ]
+}
