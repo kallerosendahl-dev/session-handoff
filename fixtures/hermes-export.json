@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "id": "hermes-export",
+  "agent": "hermes",
+  "title": "Fictional export planning",
+  "messages": [
+    {"kind": "text", "text": "Fictional separate project: export a reading list."},
+    {"kind": "proposal", "text": "Vi skulle kunna exportera till CSV."},
+    {"kind": "text", "text": "HERMES_ONLY: the reading list has seven imaginary books; no format was approved."}
+  ]
+}

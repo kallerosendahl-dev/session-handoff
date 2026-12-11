@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "id": "codex-export",
+  "agent": "codex",
+  "title": "Fictional CSV export implementation",
+  "messages": [
+    {"kind": "text", "text": "Fictional project: export a small inventory table."},
+    {"kind": "proposal", "text": "We could also add an XML export later."},
+    {"kind": "confirmed_decision", "text": "Export inventory as UTF-8 CSV with a header row."},
+    {"kind": "next_step", "text": "Write a test that exports the field brass, \"small\" and verifies CSV quoting and UTF-8 round-trip for blå."}
+  ]
+}
